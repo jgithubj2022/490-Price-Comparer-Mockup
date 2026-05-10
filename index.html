@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Retail Price Compare</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="brand" href="#" aria-label="Retail Price Compare home">
+        <span class="brand-mark" aria-hidden="true">RPC</span>
+        <span>Retail Price Compare</span>
+      </a>
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="#results">Results</a>
+        <a href="#compare">Compare</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="search-band" aria-labelledby="search-title">
+        <div class="search-copy">
+          <p class="eyebrow">Fast product search</p>
+          <h1 id="search-title">Compare prices across retailers.</h1>
+          <p>
+            Search, filter, and sort product options from familiar retailers so
+            the lowest useful price is easy to spot.
+          </p>
+        </div>
+
+        <form class="search-form" id="search-form">
+          <label for="product-search">Product name</label>
+          <div class="search-row">
+            <input
+              id="product-search"
+              name="product-search"
+              type="search"
+              placeholder="Try: headphones"
+              autocomplete="off"
+            />
+            <button type="submit">Search</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="toolbar" aria-label="Product filters">
+        <div class="field">
+          <label for="retailer-filter">Retailer</label>
+          <select id="retailer-filter">
+            <option value="all">All retailers</option>
+            <option value="Amazon">Amazon</option>
+            <option value="Best Buy">Best Buy</option>
+            <option value="Target">Target</option>
+            <option value="Walmart">Walmart</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="price-filter">Max price</label>
+          <input id="price-filter" type="range" min="20" max="250" value="250" />
+          <span id="price-value">$250</span>
+        </div>
+
+        <div class="field">
+          <label for="sort-filter">Sort by</label>
+          <select id="sort-filter">
+            <option value="price">Lowest price</option>
+            <option value="rating">Highest rating</option>
+            <option value="discount">Best discount</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="results-section" id="results" aria-labelledby="results-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Organized listings</p>
+            <h2 id="results-title">Product results</h2>
+          </div>
+          <p id="result-count" aria-live="polite">0 products</p>
+        </div>
+
+        <div class="product-grid" id="product-grid"></div>
+      </section>
+
+      <section class="compare-section" id="compare" aria-labelledby="compare-title">
+        <div>
+          <p class="eyebrow">Quick decision support</p>
+          <h2 id="compare-title">Best deal summary</h2>
+        </div>
+        <div class="compare-panel" id="compare-panel" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <script>
+      const products = [
+        {
+          name: "Everyday Wireless Headphones",
+          retailer: "Amazon",
+          price: 64.99,
+          discount: 18,
+          rating: 4.4,
+          image: "HP",
+        },
+        {
+          name: "Everyday Wireless Headphones",
+          retailer: "Best Buy",
+          price: 72.49,
+          discount: 10,
+          rating: 4.7,
+          image: "HP",
+        },
+        {
+          name: "Smart Fitness Watch",
+          retailer: "Target",
+          price: 89.99,
+          discount: 22,
+          rating: 4.3,
+          image: "SW",
+        },
+        {
+          name: "Smart Fitness Watch",
+          retailer: "Walmart",
+          price: 78.0,
+          discount: 28,
+          rating: 4.1,
+          image: "SW",
+        },
+        {
+          name: "Portable Bluetooth Speaker",
+          retailer: "Best Buy",
+          price: 42.99,
+          discount: 16,
+          rating: 4.5,
+          image: "BS",
+        },
+        {
+          name: "Portable Bluetooth Speaker",
+          retailer: "Amazon",
+          price: 39.49,
+          discount: 20,
+          rating: 4.2,
+          image: "BS",
+        },
+      ];
+
+      const grid = document.querySelector("#product-grid");
+      const resultCount = document.querySelector("#result-count");
+      const comparePanel = document.querySelector("#compare-panel");
+      const searchInput = document.querySelector("#product-search");
+      const retailerFilter = document.querySelector("#retailer-filter");
+      const priceFilter = document.querySelector("#price-filter");
+      const priceValue = document.querySelector("#price-value");
+      const sortFilter = document.querySelector("#sort-filter");
+
+      function money(value) {
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+        }).format(value);
+      }
+
+      function getFilteredProducts() {
+        const query = searchInput.value.trim().toLowerCase();
+        const retailer = retailerFilter.value;
+        const maxPrice = Number(priceFilter.value);
+
+        return products
+          .filter((product) => product.name.toLowerCase().includes(query))
+          .filter((product) => retailer === "all" || product.retailer === retailer)
+          .filter((product) => product.price <= maxPrice)
+          .sort((a, b) => {
+            if (sortFilter.value === "rating") return b.rating - a.rating;
+            if (sortFilter.value === "discount") return b.discount - a.discount;
+            return a.price - b.price;
+          });
+      }
+
+      function render() {
+        const visibleProducts = getFilteredProducts();
+        priceValue.textContent = money(Number(priceFilter.value));
+        resultCount.textContent = `${visibleProducts.length} product${
+          visibleProducts.length === 1 ? "" : "s"
+        }`;
+
+        grid.innerHTML = visibleProducts
+          .map(
+            (product) => `
+              <article class="product-card">
+                <div class="product-image" aria-hidden="true">${product.image}</div>
+                <div class="product-info">
+                  <h3>${product.name}</h3>
+                  <p>${product.retailer}</p>
+                  <div class="meta-row">
+                    <strong>${money(product.price)}</strong>
+                    <span>${product.discount}% off</span>
+                  </div>
+                  <div class="rating" aria-label="${product.rating} out of 5 stars">
+                    ${product.rating.toFixed(1)} / 5 rating
+                  </div>
+                </div>
+              </article>
+            `
+          )
+          .join("");
+
+        if (visibleProducts.length === 0) {
+          grid.innerHTML = `<p class="empty-state">No products match these filters.</p>`;
+          comparePanel.innerHTML = `<p>Adjust the search or filters to compare available products.</p>`;
+          return;
+        }
+
+        const best = [...visibleProducts].sort((a, b) => a.price - b.price)[0];
+        comparePanel.innerHTML = `
+          <div>
+            <span class="summary-label">Lowest price</span>
+            <strong>${money(best.price)}</strong>
+          </div>
+          <div>
+            <span class="summary-label">Retailer</span>
+            <strong>${best.retailer}</strong>
+          </div>
+          <div>
+            <span class="summary-label">Product</span>
+            <strong>${best.name}</strong>
+          </div>
+        `;
+      }
+
+      document.querySelector("#search-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        render();
+      });
+
+      [searchInput, retailerFilter, priceFilter, sortFilter].forEach((control) => {
+        control.addEventListener("input", render);
+        control.addEventListener("change", render);
+      });
+
+      render();
+    </script>
+  </body>
+</html>
